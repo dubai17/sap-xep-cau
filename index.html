@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Trò Chơi Ghép Câu Tiếng Việt</title>
+    
+    <!-- Load React, ReactDOM, and Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        @keyframes fade-in-up {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- CÁC BIỂU TƯỢNG (ICONS) ---
+        const CheckCircle = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>);
+        const XCircle = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>);
+        const RefreshCcw = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 2v6h6"></path><path d="M21 12A9 9 0 0 0 6 5.3L3 8"></path><path d="M21 22v-6h-6"></path><path d="M3 12a9 9 0 0 0 15 6.7l3-2.7"></path></svg>);
+        const ArrowRight = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>);
+        const PlayCircle = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>);
+        const Star = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>);
+        const Award = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>);
+        const Eraser = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path><path d="M22 21H7"></path><path d="m5 11 9 9"></path></svg>);
+
+        // --- KHO DỮ LIỆU SIÊU TỐI ƯU ---
+        const SENTENCE_DB = {
+        "1. Bản thân & Hoạt động": [
+            "em đánh răng mỗi sáng .",
+            "em ăn sáng rồi đi học .",
+            "em rửa tay trước khi ăn .",
+            "bé ngủ rất ngoan .",
+            "em xếp đồ chơi gọn gàng .",
+            "bé uống sữa trước khi ngủ .",
+            "em dậy sớm tập thể dục .",
+            "em thích xem phim hoạt hình .",
+            "em thay quần áo khi đi học về .",
+            "em dọn góc học tập của mình .",
+            "bé Bi đang tập đi .",
+            "em đang vẽ tranh .",
+            "em tự mang dép .",
+            "em đọc sách mỗi tối .",
+            "em lau bàn ghế giúp mẹ .",
+            "em ngoan ngoãn vâng lời người lớn .",
+            "em rửa mặt bằng khăn sạch .",
+            "em uống nhiều nước mỗi ngày .",
+            "em hát rất hay .",
+            "em múa bài con bướm vàng .",
+            "Hà mặc áo rất ấm .",
+            "em rửa tay để phòng bệnh .",
+            "em chải đầu gọn gàng .",
+            "em tự mặc quần áo .",
+            "em lấy sách vở ra học .",
+            "em cất dép lên giá .",
+            "em uống sữa vào buổi sáng .",
+            "em đi ngủ đúng giờ .",
+            "em rửa tay bằng xà phòng .",
+            "em chuẩn bị bài cho ngày mai ."
+        ],
+        "2. Gia đình yêu thương": [
+            "bố đang đọc báo .",
+            "mẹ nấu cơm rất ngon .",
+            "bà kể chuyện cho em nghe .",
+            "ông tưới cây ngoài vườn .",
+            "nhà em rất sạch sẽ .",
+            "chị dạy em học bài .",
+            "cả nhà ăn cơm vui vẻ .",
+            "mẹ mua đồ chơi cho em .",
+            "mẹ đi chợ rất sớm .",
+            "bố đi làm bằng xe máy .",
+            "bà quét sân rất sạch .",
+            "chị phơi quần áo giúp mẹ .",
+            "ông tập thể dục buổi sáng .",
+            "mẹ đang trong bếp .",
+            "bố rửa xe ngoài sân .",
+            "mẹ chải tóc cho em .",
+            "ông pha trà mời khách .",
+            "em giúp mẹ nhặt rau .",
+            "gia đình đi dạo công viên .",
+            "mẹ ôm em vào lòng .",
+            "em yêu gia đình của mình .",
+            "bố rất thương cả nhà .",
+            "anh trai giúp em làm bài .",
+            "chị gái mua kẹo cho em .",
+            "ông bà dẫn em đi chơi .",
+            "bố mẹ luôn chăm sóc em .",
+            "em giúp bà xâu kim .",
+            "ông đang tỉa cây cảnh .",
+            "cả nhà đi du lịch biển .",
+            "em rót nước mời bố ."
+        ],
+        "3. Trường học & Bạn bè": [
+            "em đi học đúng giờ .",
+            "cô giáo giảng bài rất hay .",
+            "các bạn đang chơi ở sân .",
+            "lớp em rất sạch sẽ .",
+            "em thích học môn Toán .",
+            "trường em có nhiều cây xanh .",
+            "bạn Lan múa rất đẹp .",
+            "em đọc sách trong thư viện .",
+            "trống trường báo giờ vào lớp .",
+            "chúng em hát Quốc ca .",
+            "bạn Nam đá bóng rất giỏi .",
+            "sách vở của em rất mới .",
+            "cô giáo khen em ngoan .",
+            "giờ ra chơi rất vui vẻ .",
+            "lớp em chăm chỉ học tập .",
+            "hộp bút của em màu xanh .",
+            "các bạn ngồi học ngay ngắn .",
+            "em luôn nhớ lời cô dặn .",
+            "bạn Hoa chia kẹo cho em .",
+            "bạn bè phải đoàn kết .",
+            "em giúp bạn mang cặp sách .",
+            "em chơi nhảy dây với bạn .",
+            "các bạn nam đá bóng .",
+            "cô giáo chấm điểm mười .",
+            "bạn lớp trưởng rất ngoan .",
+            "chúng em xếp hàng vào lớp .",
+            "em mượn bút của bạn .",
+            "lớp em trực nhật sạch sẽ .",
+            "chúng em trồng hoa ở trường .",
+            "em đọc thuộc lòng bài thơ ."
+        ],
+        "4. Thế giới Động vật": [
+            "con mèo đang bắt chuột .",
+            "chú chó giữ nhà rất giỏi .",
+            "chim hót líu lo trên cành .",
+            "đàn cá bơi lội tung tăng .",
+            "con trâu đang gặm cỏ .",
+            "đàn cò trắng bay lả bay la .",
+            "bướm bay rập rờn trong vườn .",
+            "con gà trống gáy sáng .",
+            "đàn kiến đang tha mồi .",
+            "con heo ăn cám trong chuồng .",
+            "chú ếch xanh nhảy nhảy .",
+            "con rùa bò rất chậm .",
+            "thỏ con có đôi tai dài .",
+            "khỉ thích ăn quả chuối .",
+            "hươu cao cổ ăn lá cây .",
+            "sư tử là chúa sơn lâm .",
+            "đàn kiến xếp hàng tha mồi .",
+            "con vịt lạch bạch ra ao .",
+            "ong băm chỉ đi hút mật .",
+            "con tôm bơi lùi rất nhanh .",
+            "con chim sáo biết nói .",
+            "con chuột chạy rúc vào hang .",
+            "đàn bướm bay lượn tung tăng .",
+            "con cua bò ngang trên cát .",
+            "chú thỏ trắng ăn cà rốt .",
+            "con ngựa phi nước đại .",
+            "con voi có chiếc vòi dài .",
+            "chim cánh cụt bơi rất giỏi .",
+            "con gấu ăn mật ong .",
+            "con khỉ đu trên cành cây ."
+        ],
+        "5. Thiên nhiên & Phong cảnh": [
+            "bầu trời hôm nay rất xanh .",
+            "mặt trời mọc ở đằng đông .",
+            "những bông hoa nở rực rỡ .",
+            "cây bàng rụng lá mùa đông .",
+            "hoa hồng có mùi thơm ngát .",
+            "dòng sông chảy hiền hòa .",
+            "cánh đồng lúa chín vàng .",
+            "gió thổi mát rượi .",
+            "mặt trăng sáng vằng vặc .",
+            "ngôi sao lấp lánh trên trời .",
+            "núi cao chạm đến mây xanh .",
+            "biển khơi có nhiều sóng vỗ .",
+            "rừng cây xanh tốt um tùm .",
+            "hạt mưa rơi tí tách .",
+            "cầu vồng có bảy sắc màu .",
+            "bãi cát trắng trải dài .",
+            "hoa mai nở rộ đón xuân .",
+            "suối chảy róc rách trong rừng .",
+            "chiếc lá vàng rơi lả tả .",
+            "mùa thu thời tiết mát mẻ .",
+            "mặt hồ nước phẳng lặng .",
+            "hàng cây rung rinh trong gió .",
+            "đám mây trắng lơ lửng trôi .",
+            "ánh nắng chiếu qua khe lá .",
+            "hạt sương đọng trên ngọn cỏ .",
+            "cầu vồng hiện ra rực rỡ .",
+            "ngôi sao băng xẹt qua .",
+            "dòng suối trong vắt mát lạnh .",
+            "hoa phượng nở đỏ rực .",
+            "bãi biển cát trắng mịn màng ."
+        ],
+        "6. Đồ vật quanh em": [
+            "cái áo này rất đẹp .",
+            "đôi giày này hơi chật .",
+            "bức tranh này nhiều màu sắc .",
+            "căn phòng nhỏ nhưng ấm áp .",
+            "chiếc cặp sách rất nặng .",
+            "ngôi nhà có mái ngói đỏ .",
+            "chiếc đồng hồ kêu tích tắc .",
+            "bàn học của em bằng gỗ .",
+            "chiếc quạt máy quay đều .",
+            "ti vi chiếu phim hoạt hình .",
+            "cái chảo dùng để chiên trứng .",
+            "đôi đũa tre nhỏ xinh .",
+            "chiếc lược để chải tóc .",
+            "chăn bông ủ ấm mùa đông .",
+            "cái gương soi rất sáng .",
+            "bát cơm bằng sứ trắng .",
+            "ghế sô pha êm ái .",
+            "bình hoa đặt trên bàn .",
+            "bóng đèn tỏa ánh sáng .",
+            "tủ lạnh giữ thức ăn tươi .",
+            "chiếc kéo cắt giấy rất sắc .",
+            "hộp bút màu sáp mới tinh .",
+            "cái gối ôm rất mềm .",
+            "chiếc xe đạp màu xanh dương .",
+            "quả địa cầu quay tròn .",
+            "quyển truyện tranh rất hay .",
+            "cái bình nước giữ nhiệt .",
+            "chiếc ô xòe ra che mưa .",
+            "đôi tất giữ ấm đôi chân .",
+            "chiếc điện thoại của bố ."
+        ],
+        "7. Trò chơi & Thể thao": [
+            "các bạn đang thả diều .",
+            "em đá bóng trên sân .",
+            "bạn Hoa thích nhảy dây .",
+            "em chơi cầu trượt và đánh đu .",
+            "anh trai bơi lội rất giỏi .",
+            "lớp em thi kéo co .",
+            "chúng em chơi trò trốn tìm .",
+            "em đi xe đạp ở công viên .",
+            "bố và em chơi cờ vua .",
+            "các bạn gái nhảy lò cò .",
+            "thể thao rất tốt cho sức khỏe .",
+            "em chạy bộ trên sân cỏ .",
+            "thủ môn bắt quả bóng .",
+            "em có vợt cầu lông mới .",
+            "em tung bóng lên cao .",
+            "em xem múa lân dịp trung thu .",
+            "chú thợ nặn tò he .",
+            "em xếp hình lâu đài .",
+            "trẻ em hát đồng dao .",
+            "các chị nhảy múa sạp .",
+            "em học bơi ở hồ bơi .",
+            "chúng em chơi trượt patin .",
+            "bạn Nam ném bóng rổ .",
+            "trò chơi đu quay rất vui .",
+            "em tập võ vào cuối tuần .",
+            "chơi đá cầu ở sân trường .",
+            "thi chạy tiếp sức với bạn .",
+            "trò chơi ném lon vui nhộn .",
+            "em chơi đất nặn hình thú .",
+            "ghép hình lâu đài khổng lồ ."
+        ],
+        "8. Món ăn & Trái cây": [
+            "quả nhãn này ngọt lịm .",
+            "em ăn cơm với cá kho .",
+            "nước chanh rất mát .",
+            "quả chuối chín vàng ươm .",
+            "mẹ mua táo ở siêu thị .",
+            "bà bóc vỏ bưởi giúp em .",
+            "quả xoài có vị chua chua .",
+            "em uống nước cam mỗi ngày .",
+            "bánh mì này rất thơm ngon .",
+            "em ăn sáng bằng bát phở .",
+            "mẹ nấu chè đậu đen .",
+            "sầu riêng thơm nức mũi .",
+            "em nhai kĩ khi ăn .",
+            "uống sữa giúp bé lớn nhanh .",
+            "dâu tây có màu đỏ tươi .",
+            "rau xanh tốt cho tiêu hóa .",
+            "quả dứa có nhiều mắt .",
+            "mít dai ăn rất giòn .",
+            "canh mồng tơi nấu cua .",
+            "kem sô cô la lạnh buốt .",
+            "quả dưa lê ngọt mát .",
+            "mẹ rán nem rất giòn .",
+            "bát bún riêu cua ngon tuyệt .",
+            "quả măng cụt chua ngọt .",
+            "em ăn xúc xích nướng .",
+            "quả ổi có nhiều hạt .",
+            "cốc chè thập cẩm mát lạnh .",
+            "trái bơ béo ngậy thơm ngon .",
+            "món thịt kho tàu béo ngậy .",
+            "mẹ nướng bánh quy bơ thơm ."
+        ],
+        "9. Giao thông & Đi lại": [
+            "xe máy chạy trên đường phố .",
+            "đèn đỏ phải dừng lại .",
+            "đèn xanh được phép đi tiếp .",
+            "người đi bộ trên vỉa hè .",
+            "tàu hỏa chạy trên đường ray .",
+            "máy bay bay trên bầu trời .",
+            "thuyền buồm lướt sóng trên biển .",
+            "xe buýt chở nhiều hành khách .",
+            "em quan sát kĩ khi sang đường .",
+            "em đội mũ bảo hiểm khi đi xe máy .",
+            "chú cảnh sát giao thông chỉ đường .",
+            "chuông xe đạp kêu reng reng .",
+            "cầu vượt bắc qua đường lớn .",
+            "bến xe rất đông người qua lại .",
+            "tàu thủy khổng lồ rẽ sóng .",
+            "xe cứu thương hú còi ưu tiên .",
+            "đường ngã tư đông xe cộ .",
+            "biển báo giao thông trên đường .",
+            "giữ trật tự an toàn giao thông .",
+            "trời mưa đường trơn ướt .",
+            "người lái xe phải tập trung .",
+            "nhường đường cho xe cứu hỏa .",
+            "xe tải chở hàng hóa nặng .",
+            "chiếc xích lô đi chầm chậm .",
+            "đi bộ trên vạch kẻ đường .",
+            "đội mũ bảo hiểm cho an toàn .",
+            "không chạy nhảy trên đường .",
+            "tàu điện ngầm chạy dưới đất .",
+            "xe khách chạy đường dài .",
+            "nhìn kĩ trước khi qua đường ."
+        ],
+        "10. Nghề nghiệp": [
+            "bác sĩ khám bệnh cho người ốm .",
+            "cô giáo dạy chúng em chữ .",
+            "chú bộ đội canh giữ biên cương .",
+            "cô thợ may làm ra áo đẹp .",
+            "chú cảnh sát bắt kẻ gian .",
+            "bác nông dân gặt lúa trên đồng .",
+            "phi công lái máy bay bay cao .",
+            "chú thợ xây cất lên nhà cửa .",
+            "cô y tá tiêm thuốc cho bệnh nhân .",
+            "nhà khoa học làm thí nghiệm .",
+            "họa sĩ vẽ tranh rất đẹp .",
+            "đầu bếp nấu món ăn ngon .",
+            "thợ mộc đóng bàn ghế gỗ .",
+            "lính cứu hỏa dập tắt đám cháy .",
+            "cô lao công quét rác sạch sẽ .",
+            "ca sĩ hát bài hát hay .",
+            "nhiếp ảnh gia chụp ảnh cưới .",
+            "thợ cắt tóc tạo kiểu đẹp .",
+            "cô bán hàng tươi cười chào khách .",
+            "ngư dân đánh cá trên biển .",
+            "chú lái xe buýt thân thiện .",
+            "cô bán bánh mì đầu ngõ .",
+            "bác bảo vệ gác cổng trường .",
+            "nhà báo viết tin tức mới .",
+            "diễn viên diễn kịch trên sân khấu .",
+            "kĩ sư thiết kế cây cầu .",
+            "chú thợ điện sửa đường dây .",
+            "cô lao công dọn vệ sinh .",
+            "huấn luyện viên dạy bơi lội .",
+            "nhạc sĩ sáng tác bài hát ."
+        ],
+        "11. Thời tiết & Mùa": [
+            "mùa xuân trăm hoa đua nở .",
+            "mùa hè trời nắng chang chang .",
+            "mùa thu lá vàng rụng rơi .",
+            "mùa đông có gió lạnh buốt .",
+            "hôm nay trời mưa rất to .",
+            "sau cơn mưa trời lại sáng .",
+            "cầu vồng hiện ra rất đẹp .",
+            "sấm chớp nổ đùng đoàng .",
+            "sương mù giăng kín đỉnh núi .",
+            "trời quang mây tạnh trong xanh .",
+            "tuyết rơi trắng xóa mặt đất .",
+            "nắng sớm chiếu qua khe cửa .",
+            "cơn bão mang theo mưa lớn .",
+            "gió heo may cuốn lá khô .",
+            "thời tiết hôm nay rất đẹp .",
+            "mang ô khi trời đổ mưa .",
+            "mặc áo ấm khi trời lạnh .",
+            "đội mũ che nắng mùa hè .",
+            "bầu trời u ám nhiều mây .",
+            "không khí buổi sáng trong lành .",
+            "trời nắng đẹp thích hợp đi chơi .",
+            "gió lạnh thổi tung vạt áo .",
+            "tiếng sấm làm em giật mình .",
+            "mùa xuân cây cối đâm chồi .",
+            "mùa hè được nghỉ học đi biển .",
+            "mùa thu tựu trường vui vẻ .",
+            "mùa đông phải mặc áo ấm .",
+            "sương mù tan khi mặt trời lên .",
+            "trời chuyển mây đen sắp mưa .",
+            "mưa bụi bay bay lất phất ."
+        ],
+        "12. Sức khỏe & Vệ sinh": [
+            "em rửa tay bằng xà phòng .",
+            "em tắm rửa sạch sẽ mỗi ngày .",
+            "đánh răng để ngừa sâu răng .",
+            "cắt móng tay gọn gàng sạch sẽ .",
+            "em chải đầu gọn gàng trước khi đi .",
+            "uống đủ nước rất tốt cho cơ thể .",
+            "ăn nhiều rau củ quả tươi .",
+            "đi ngủ sớm để khỏe mạnh .",
+            "không ăn quá nhiều kẹo ngọt .",
+            "tập thể dục cho người cao lớn .",
+            "rửa tay trước bữa ăn .",
+            "đeo khẩu trang khi ra đường .",
+            "vứt rác đúng nơi quy định .",
+            "khám sức khỏe định kỳ hàng năm .",
+            "mắt sáng nhờ ăn nhiều cà rốt .",
+            "rửa sạch trái cây trước khi ăn .",
+            "không dụi tay bẩn vào mắt .",
+            "ngồi học đúng tư thế thẳng lưng .",
+            "đọc sách nơi có đủ ánh sáng .",
+            "giữ gìn vệ sinh chung nơi công cộng .",
+            "em súc miệng nước muối mỗi ngày .",
+            "ăn chín uống sôi để khỏe mạnh .",
+            "tắm gội sạch sẽ thơm tho .",
+            "không dụi tay vào mắt .",
+            "bỏ rác vào thùng đúng nơi .",
+            "quét nhà giúp mẹ gọn gàng .",
+            "lau bàn ghế sạch bóng .",
+            "mặc áo quần sạch sẽ .",
+            "tiêm phòng để ngừa dịch bệnh .",
+            "ăn nhiều hoa quả tươi ngon ."
+        ],
+        "13. Cảm xúc & Tính cách": [
+            "em rất vui khi được đi chơi .",
+            "bạn Hoa là người tốt bụng .",
+            "bạn Minh rất can đảm và mạnh mẽ .",
+            "em bé khóc nhè vì đói .",
+            "mẹ mỉm cười hạnh phúc .",
+            "tức giận là không tốt đâu .",
+            "em lo lắng trước bài kiểm tra .",
+            "chú gấu này thật đáng yêu .",
+            "bạn ấy rất chăm chỉ học hành .",
+            "anh trai em rất hiền lành .",
+            "tự hào về quê hương đất nước .",
+            "em ngoan ngoãn lễ phép với ông bà .",
+            "chia sẻ đồ chơi là tốt bụng .",
+            "biết nói lời xin lỗi khi làm sai .",
+            "cảm ơn khi được người khác giúp đỡ .",
+            "em ngạc nhiên khi thấy ảo thuật .",
+            "chăm sóc em nhỏ chu đáo .",
+            "trung thực không bao giờ nói dối .",
+            "kiên nhẫn giải xong bài toán khó .",
+            "tự tin phát biểu trước lớp .",
+            "em buồn vì không được đi chơi .",
+            "bạn ấy rất dũng cảm nhận lỗi .",
+            "em háo hức chờ ngày sinh nhật .",
+            "mẹ âu yếm xoa đầu em .",
+            "tình bạn thật là đáng quý .",
+            "bố tự hào vì em học giỏi .",
+            "anh ấy nhường nhịn em gái .",
+            "cảm thấy thoải mái sau khi tắm .",
+            "sợ hãi khi nghe tiếng sấm .",
+            "thích thú khi nhận được quà ."
+        ],
+        "14. Quê hương & Nông thôn": [
+            "làng quê em rất thanh bình .",
+            "con trâu là bạn của nhà nông .",
+            "cây đa bến nước sân đình .",
+            "đường làng quanh co trải gạch .",
+            "khói bếp bay lên từ mái tranh .",
+            "tiếng sáo diều vi vu trong gió .",
+            "cánh cò chao lượn trên đồng lúa .",
+            "ao cá trong xanh soi bóng dừa .",
+            "hàng cau thẳng tắp trước sân .",
+            "tiếng gà gáy râm ran buổi sớm .",
+            "bà con nông dân ra đồng .",
+            "chợ quê bán nhiều đồ tươi ngon .",
+            "đàn bò thong dong gặm cỏ .",
+            "đêm rằm trăng sáng chiếu sân .",
+            "trẻ em chơi nhảy dây ngoài ngõ .",
+            "lúa chín vàng ươm đợi ngày gặt .",
+            "giếng làng trong vắt mát rượi .",
+            "mùi lúa mới thơm ngây ngất .",
+            "con đê dài uốn lượn ven sông .",
+            "bờ tre xào xạc gọi gió về .",
+            "cây bưởi ra hoa trắng muốt .",
+            "hương lúa nếp thơm lừng .",
+            "đàn vịt bơi lội dưới ao .",
+            "chiều tà khói bếp bay lên .",
+            "bà têm trầu cánh phượng .",
+            "chợ phiên đông vui tấp nập .",
+            "hạt gạo là hạt ngọc trời .",
+            "con đường đất đỏ quanh co .",
+            "luống rau xanh tốt mơn mởn .",
+            "tiếng võng kẽo kẹt trưa hè ."
+        ],
+        "15. Phố phường & Thành thị": [
+            "thành phố có nhiều nhà cao tầng .",
+            "đường phố ban đêm rực rỡ đèn .",
+            "xe cộ tấp nập qua lại đông đúc .",
+            "công viên có rất nhiều đồ chơi .",
+            "siêu thị bán rất nhiều hàng hóa .",
+            "đài phun nước phun bọt trắng xóa .",
+            "bảo tàng trưng bày nhiều cổ vật .",
+            "rạp chiếu phim màn hình cực lớn .",
+            "tiếng còi xe vang dội khắp nơi .",
+            "vỉa hè lát gạch sạch sẽ .",
+            "quán ăn đông khách vào buổi tối .",
+            "biển quảng cáo lấp lánh đủ màu .",
+            "trạm xe buýt tấp nập người đợi .",
+            "thùng rác công cộng trên hè phố .",
+            "cầu vượt lấp lánh ánh đèn .",
+            "xe chở rác làm việc ban đêm .",
+            "người đi bộ dạo quanh bờ hồ .",
+            "nhà hát lớn uy nghi tráng lệ .",
+            "trường đại học rộng mênh mông .",
+            "hàng cây xanh mát hai bên đường .",
+            "nhà lầu san sát nhau .",
+            "đèn giao thông nhấp nháy liên tục .",
+            "bãi đỗ xe rộng thênh thang .",
+            "khu vui chơi đông nghẹt trẻ con .",
+            "tiếng xe cộ ồn ào náo nhiệt .",
+            "ngôi trường nằm giữa phố .",
+            "tiệm bánh ngọt thơm nức mũi .",
+            "siêu thị rực rỡ ánh đèn .",
+            "cửa hàng đồ chơi nhiều màu .",
+            "cầu thang máy chạy lên xuống ."
+        ],
+        "16. Lễ hội & Ngày Tết": [
+            "bánh chưng xanh đón Tết cổ truyền .",
+            "cành đào nở rộ báo mùa xuân .",
+            "em được nhận lì xì may mắn .",
+            "cả nhà đi xem bắn pháo hoa .",
+            "mâm ngũ quả bày trên bàn thờ .",
+            "trung thu có rước đèn ông sao .",
+            "bánh trung thu nhân đậu xanh .",
+            "chú cuội và chị hằng trên trăng .",
+            "múa lân sư rồng rất tưng bừng .",
+            "đi hội chợ chơi rất nhiều trò .",
+            "lễ hội chọi trâu rất gay cấn .",
+            "đua thuyền trên sông rất sôi nổi .",
+            "hát quan họ giao duyên mượt mà .",
+            "mặc áo dài đi chúc tết ông bà .",
+            "hoa mai vàng rực rỡ phương nam .",
+            "viết câu đối đỏ treo ngày tết .",
+            "cây nêu cao vút xua đuổi tà .",
+            "làm bánh trôi nước ngày hàn thực .",
+            "ngày quốc tế thiếu nhi vui vẻ .",
+            "chào mừng ngày nhà giáo việt nam .",
+            "gia đình quây quần gói bánh chưng .",
+            "ông đồ già viết chữ nho .",
+            "đình làng mở hội đầu xuân .",
+            "tiếng trống múa lân rộn rã .",
+            "đi chùa cầu bình an năm mới .",
+            "chợ hoa tết bán nhiều loại hoa .",
+            "đêm giao thừa thức đón năm mới .",
+            "mâm cỗ tết có thịt mỡ dưa hành .",
+            "đèn lồng treo đỏ rực đường phố .",
+            "chơi trò chơi dân gian ngày hội ."
+        ],
+        "17. Quần áo & Thời trang": [
+            "áo sơ mi màu trắng tinh khôi .",
+            "quần đùi mặc rất mát mẻ .",
+            "váy công chúa màu hồng lấp lánh .",
+            "đeo cà vạt trông rất lịch sự .",
+            "mùa đông mặc áo khoác lông .",
+            "quàng khăn len để giữ ấm cổ .",
+            "đội mũ lưỡi trai che nắng gắt .",
+            "đeo găng tay để không bị lạnh .",
+            "mặc áo mưa kẻo ướt quần áo .",
+            "mang tất chân trước khi đi giày .",
+            "ủng cao su để lội nước mưa .",
+            "đồng phục học sinh rất gọn gàng .",
+            "áo len móc hình con gấu bông .",
+            "quần jean mặc rất bền và đẹp .",
+            "bộ đồ ngủ mỏng nhẹ thoải mái .",
+            "thắt lưng da màu nâu đậm .",
+            "váy hoa nhí dễ thương cho bé gái .",
+            "nơ buộc tóc màu đỏ rực .",
+            "giày thể thao êm chân chạy nhanh .",
+            "dép lê đi trong nhà cho sạch .",
+            "áo phông thấm hút mồ hôi tốt .",
+            "quần soóc mặc đi chơi thể thao .",
+            "chiếc nón lá che nắng mưa .",
+            "áo khoác da trông rất ngầu .",
+            "chiếc khăn quàng đỏ thắm trên vai .",
+            "áo len cổ lọ ấm áp .",
+            "dép quai hậu để đi học .",
+            "mặc đồng phục thể dục thứ ba .",
+            "chiếc vòng cổ lấp lánh ánh bạc .",
+            "váy xòe bồng bềnh như mây ."
+        ],
+        "18. Màu sắc & Hình dáng": [
+            "bầu trời có màu xanh da trời .",
+            "ông mặt trời màu đỏ rực rỡ .",
+            "lá cây màu xanh lục tươi mát .",
+            "con quạ có bộ lông màu đen .",
+            "hoa cúc nở rộ màu vàng tươi .",
+            "tuyết rơi màu trắng tinh khiết .",
+            "quả cam có vỏ màu da cam .",
+            "trái nho chín màu tím mọng .",
+            "cục tẩy này hình chữ nhật .",
+            "quả bóng lăn lông lốc hình tròn .",
+            "bánh chưng ngày tết hình vuông .",
+            "biển báo giao thông hình tam giác .",
+            "ngôi sao trên cờ có năm cánh .",
+            "hộp quà được thắt nơ hình bướm .",
+            "viên bi ve tròn xoe lấp lánh .",
+            "quả dưa hấu có hình bầu dục .",
+            "bông hoa có năm cánh mỏng .",
+            "cột cờ vươn thẳng vút lên cao .",
+            "cầu vồng vắt ngang thành hình vòng cung .",
+            "chiếc bảng đen to tướng hình chữ nhật .",
+            "chiếc hộp bút hình vuông .",
+            "quả chanh màu xanh lá cây .",
+            "chiếc ô tô đồ chơi màu đỏ .",
+            "con gấu bông màu nâu nhạt .",
+            "mặt trăng tròn như cái mâm .",
+            "chiếc diều hình con bướm .",
+            "lưỡi liềm giống hình mặt trăng khuyết .",
+            "bông sen màu hồng tươi tắn .",
+            "cục gôm tẩy hình thoi .",
+            "viên gạch lát nền hình vuông ."
+        ],
+        "19. Cơ thể bé": [
+            "hai mắt em để nhìn vạn vật .",
+            "đôi tai em để nghe âm thanh .",
+            "chiếc mũi nhỏ xinh để ngửi mùi .",
+            "cái miệng chúm chím biết nói cười .",
+            "hai bàn tay mười ngón xinh xinh .",
+            "đôi bàn chân bước đi lẫm chẫm .",
+            "tóc trên đầu em mượt mà .",
+            "răng trắng tinh cắn quả táo .",
+            "cái bụng no tròn sau khi ăn .",
+            "cái lưng thẳng tắp khi ngồi học .",
+            "cổ tay em đeo chiếc vòng nhỏ .",
+            "cánh tay em vươn cao hái quả .",
+            "bờ vai cha rộng lớn che chở .",
+            "đầu gối em bị trầy khi ngã .",
+            "lông mi cong vút che đôi mắt .",
+            "lưỡi dùng để nếm vị chua ngọt .",
+            "nụ cười tươi để lộ lúm đồng tiền .",
+            "đôi má hồng hào căng mọng .",
+            "cổ họng đau vì uống nước đá .",
+            "ngực vươn về phía trước tự hào .",
+            "trán em lấm tấm mồ hôi .",
+            "gót chân hồng hào sạch sẽ .",
+            "ngực đập thình thịch khi chạy .",
+            "hít thở sâu bằng mũi .",
+            "chớp mắt liên tục khi chói nắng .",
+            "hai má lúm đồng tiền xinh xắn .",
+            "tóc tết bím đuôi sam hai bên .",
+            "vươn vai buối sáng cho khỏe .",
+            "cẳng tay vững chắc cầm bút .",
+            "nhịp tim đập đều đặn ."
+        ],
+        "20. Ước mơ của bé": [
+            "lớn lên em làm bác sĩ cứu người .",
+            "em ước mơ trở thành cô giáo .",
+            "em muốn lái tàu vũ trụ bay xa .",
+            "ước mơ làm kĩ sư xây nhà .",
+            "em thích làm cầu thủ đá bóng .",
+            "bay lên trời cao như chim .",
+            "em mơ thế giới luôn hòa bình .",
+            "muốn làm chú họa sĩ vẽ tranh .",
+            "trở thành đầu bếp nấu ăn ngon .",
+            "làm nhà khoa học chế tạo rô bốt .",
+            "em ước có một chiếc xe đạp mới .",
+            "bảo vệ rừng cây không bị chặt .",
+            "chăm sóc động vật làm bác sĩ thú y .",
+            "đi du lịch vòng quanh thế giới .",
+            "em ước được gặp cô tiên xanh .",
+            "làm cảnh sát bắt hết kẻ xấu .",
+            "phát minh ra thuốc chữa bách bệnh .",
+            "ước mong bố mẹ luôn mạnh khỏe .",
+            "muốn làm ca sĩ hát trên sân khấu .",
+            "xây một công viên rộng lớn cho trẻ em .",
+            "lớn lên làm phi hành gia vũ trụ .",
+            "ước mơ làm nhà thám hiểm .",
+            "thiết kế thời trang thật đẹp .",
+            "trở thành vận động viên bơi lội .",
+            "viết ra những cuốn truyện hay .",
+            "xây dựng những tòa tháp cao .",
+            "chữa bệnh cho các chú chó mèo .",
+            "sáng chế ra ô tô bay .",
+            "trở thành nhạc trưởng chỉ huy dàn nhạc .",
+            "mở một tiệm bánh ngọt lớn ."
+        ]
+        };
+
+        // Hàm trộn mảng (đảo lộn các từ)
+        const shuffleArray = (array) => {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        };
+
+        function App() {
+            // Biến dữ liệu thô thành định dạng game
+            const GAME_DATA = useMemo(() => {
+                const data = {};
+                for (const [topic, sentences] of Object.entries(SENTENCE_DB)) {
+                data[topic] = sentences.map(s => ({
+                    words: s.split(" "),
+                    correct: s
+                }));
+                }
+                return data;
+            }, []);
+
+            const topics = Object.keys(GAME_DATA);
+            const [currentTopic, setCurrentTopic] = useState(topics[0]);
+            const [questions, setQuestions] = useState([]);
+            const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+            
+            // Trạng thái các từ
+            const [availableWords, setAvailableWords] = useState([]);
+            const [selectedWords, setSelectedWords] = useState([]);
+            
+            // Trạng thái game
+            const [gameState, setGameState] = useState('playing'); // playing, correct, incorrect
+            const [score, setScore] = useState(0);
+
+            // Khởi tạo danh sách câu hỏi khi đổi chủ đề
+            useEffect(() => {
+                const topicQuestions = [...GAME_DATA[currentTopic]];
+                setQuestions(shuffleArray(topicQuestions)); // Đảo lộn thứ tự câu hỏi
+                setCurrentQuestionIndex(0);
+                setScore(0);
+            }, [currentTopic, GAME_DATA]);
+
+            // Cài đặt câu hỏi hiện tại
+            useEffect(() => {
+                if (questions.length > 0 && currentQuestionIndex < questions.length) {
+                const currentQ = questions[currentQuestionIndex];
+                // Đảo lộn các từ của câu hỏi hiện tại
+                let shuffled = shuffleArray(currentQ.words);
+                // Đảm bảo sau khi đảo nó không bị trùng với câu đúng
+                while(shuffled.join(" ") === currentQ.correct && shuffled.length > 1) {
+                    shuffled = shuffleArray(currentQ.words);
+                }
+                setAvailableWords(shuffled.map((word, id) => ({ id: `${word}-${id}`, text: word })));
+                setSelectedWords([]);
+                setGameState('playing');
+                }
+            }, [currentQuestionIndex, questions]);
+
+            const handleWordClick = (clickedWord) => {
+                if (gameState !== 'playing') return;
+                setSelectedWords([...selectedWords, clickedWord]);
+                setAvailableWords(availableWords.filter(w => w.id !== clickedWord.id));
+            };
+
+            const handleRemoveWord = (clickedWord) => {
+                if (gameState !== 'playing') return;
+                setAvailableWords([...availableWords, clickedWord]);
+                setSelectedWords(selectedWords.filter(w => w.id !== clickedWord.id));
+            };
+
+            const handleResetCurrent = () => {
+                if (gameState !== 'playing') return;
+                const currentQ = questions[currentQuestionIndex];
+                setAvailableWords(currentQ.words.map((word, id) => ({ id: `${word}-${id}`, text: word })));
+                setSelectedWords([]);
+            };
+
+            const handleCheck = () => {
+                const currentQ = questions[currentQuestionIndex];
+                const userSentence = selectedWords.map(w => w.text).join(" ");
+                
+                if (userSentence === currentQ.correct) {
+                setGameState('correct');
+                setScore(s => s + 1);
+                } else {
+                setGameState('incorrect');
+                }
+            };
+
+            const handleNext = () => {
+                if (currentQuestionIndex < questions.length - 1) {
+                setCurrentQuestionIndex(currentQuestionIndex + 1);
+                } else {
+                setGameState('finished');
+                }
+            };
+
+            const handleTryAgain = () => {
+                setGameState('playing');
+            };
+
+            if (questions.length === 0) return <div className="p-8 text-center text-xl font-bold">Đang tải trò chơi...</div>;
+
+            if (gameState === 'finished') {
+                return (
+                <div className="min-h-screen bg-blue-50 flex flex-col items-center justify-center p-4">
+                    <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-xl text-center max-w-md w-full">
+                    <Award className="w-16 h-16 sm:w-24 sm:h-24 text-yellow-400 mx-auto mb-4" />
+                    <h1 className="text-2xl sm:text-3xl font-bold text-blue-600 mb-2">Hoan hô bé!</h1>
+                    <p className="text-lg sm:text-xl text-gray-700 mb-6">
+                        Bé đã hoàn thành chủ đề <br/><strong className="text-blue-500">"{currentTopic}"</strong>
+                    </p>
+                    <div className="flex justify-center items-center gap-2 text-xl sm:text-2xl font-bold text-orange-500 mb-8">
+                        <Star className="w-6 h-6 sm:w-8 sm:h-8 fill-orange-500" /> Điểm: {score} / {questions.length}
+                    </div>
+                    <button 
+                        onClick={() => {
+                        setCurrentTopic(topics[(topics.indexOf(currentTopic) + 1) % topics.length]);
+                        }}
+                        className="w-full py-3 sm:py-4 bg-green-500 hover:bg-green-600 text-white rounded-xl font-bold text-lg sm:text-xl shadow-lg transition transform hover:scale-105"
+                    >
+                        Chơi Chủ Đề Tiếp Theo
+                    </button>
+                    </div>
+                </div>
+                );
+            }
+
+            const currentQ = questions[currentQuestionIndex];
+            const progressPercent = ((currentQuestionIndex) / questions.length) * 100;
+
+            return (
+                <div className="min-h-screen bg-sky-100 font-sans text-gray-800 pb-12">
+                
+                {/* THÔNG TIN BẢN QUYỀN TRÊN ĐẦU */}
+                <div className="bg-blue-800 text-white text-center py-1.5 sm:py-2 text-xs sm:text-sm md:text-base font-semibold tracking-wide shadow-md z-20 relative px-2">
+                    Chung Anh 2020 - fb.com/dubaity.ca
+                </div>
+
+                {/* Header */}
+                <header className="bg-white shadow-md p-3 sm:p-4 sticky top-0 z-10">
+                    <div className="max-w-4xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
+                    <div className="flex items-center gap-1.5 sm:gap-2 text-blue-600">
+                        <PlayCircle className="w-6 h-6 sm:w-8 sm:h-8" />
+                        <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold uppercase tracking-wide text-center">Ghép Câu Tiếng Việt</h1>
+                    </div>
+                    
+                    <div className="flex items-center justify-between w-full sm:w-auto gap-2 sm:gap-4">
+                        <select 
+                        value={currentTopic} 
+                        onChange={(e) => setCurrentTopic(e.target.value)}
+                        className="flex-1 sm:flex-none px-2 py-1.5 sm:px-4 sm:py-2 border-2 border-blue-200 rounded-lg sm:rounded-xl bg-blue-50 font-bold text-blue-700 focus:outline-none focus:border-blue-500 text-xs sm:text-sm md:text-base truncate max-w-[200px] sm:max-w-xs"
+                        >
+                        {topics.map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                        
+                        <div className="flex bg-orange-100 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl text-orange-600 font-bold items-center gap-1 text-sm sm:text-base whitespace-nowrap">
+                        <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-orange-500" /> {score}
+                        </div>
+                    </div>
+                    </div>
+                </header>
+
+                <main className="max-w-4xl mx-auto mt-4 sm:mt-8 px-2 sm:px-4">
+                    {/* Progress Bar */}
+                    <div className="mb-4 sm:mb-6 bg-white rounded-full h-3 sm:h-4 shadow-inner overflow-hidden">
+                    <div 
+                        className="bg-green-400 h-full rounded-full transition-all duration-500 ease-out"
+                        style={{ width: `${progressPercent}%` }}
+                    ></div>
+                    </div>
+                    
+                    <div className="text-center mb-4 sm:mb-6 text-gray-600 font-medium text-sm sm:text-base">
+                    Câu {currentQuestionIndex + 1} / {questions.length}
+                    </div>
+
+                    {/* Bảng ghép câu (Vùng đích) */}
+                    <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-lg border-b-4 border-gray-200 min-h-[120px] sm:min-h-[160px] mb-6 flex flex-col items-center justify-center relative">
+                    <p className="absolute top-2 left-3 sm:top-4 sm:left-6 text-xs sm:text-sm font-bold text-gray-400 uppercase tracking-widest">Câu của bé:</p>
+                    
+                    <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mt-5 sm:mt-4">
+                        {selectedWords.length === 0 ? (
+                            <span className="text-gray-300 text-sm sm:text-xl italic mt-2 sm:mt-4 px-4 text-center">Nhấn vào các từ bên dưới để ghép thành câu...</span>
+                        ) : (
+                            selectedWords.map((word, idx) => (
+                            <button
+                                key={word.id}
+                                onClick={() => handleRemoveWord(word)}
+                                className="px-3 py-2 sm:px-5 sm:py-3 md:px-6 md:py-3 bg-blue-500 text-white font-bold text-base sm:text-xl md:text-2xl rounded-xl sm:rounded-2xl shadow-md border-b-4 border-blue-700 hover:bg-blue-400 hover:translate-y-1 hover:border-b-0 transition-all cursor-pointer animate-fade-in-up"
+                            >
+                                {word.text}
+                            </button>
+                            ))
+                        )}
+                    </div>
+                    </div>
+
+                    {/* Các từ lộn xộn (Vùng nguồn) */}
+                    <div className="bg-orange-50 p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-inner border-2 border-orange-100 min-h-[100px] sm:min-h-[120px] mb-6">
+                    <p className="text-center text-orange-500 font-bold mb-3 sm:mb-4 text-sm sm:text-base">Các từ cần ghép:</p>
+                    <div className="flex flex-wrap justify-center gap-2 sm:gap-4">
+                        {availableWords.map((word) => (
+                            <button
+                                key={word.id}
+                                onClick={() => handleWordClick(word)}
+                                className="px-3 py-2 sm:px-5 sm:py-3 md:px-6 md:py-3 bg-white text-gray-800 font-bold text-base sm:text-xl md:text-2xl rounded-xl sm:rounded-2xl shadow border-2 border-gray-200 border-b-4 border-b-gray-300 hover:bg-orange-100 hover:border-orange-300 hover:text-orange-600 hover:translate-y-1 hover:border-b-2 transition-all cursor-pointer"
+                            >
+                                {word.text}
+                            </button>
+                        ))}
+                    </div>
+                    </div>
+
+                    {/* Khu vực Nút bấm và Trạng thái */}
+                    <div className="flex flex-col items-center justify-center gap-3 sm:gap-4 mt-4 sm:mt-8">
+                    
+                    {/* Thông báo Đúng/Sai */}
+                    {gameState === 'correct' && (
+                        <div className="bg-green-100 border-2 border-green-500 text-green-700 px-4 py-3 sm:px-8 sm:py-4 rounded-xl sm:rounded-2xl font-bold text-lg sm:text-2xl flex items-center justify-center gap-2 sm:gap-3 w-full max-w-lg shadow-inner animate-bounce text-center">
+                        <CheckCircle className="w-6 h-6 sm:w-8 sm:h-8 flex-shrink-0" /> 
+                        <span>Xuất sắc! Bé làm đúng rồi!</span>
+                        </div>
+                    )}
+
+                    {gameState === 'incorrect' && (
+                        <div className="bg-red-50 border-2 border-red-300 text-red-600 px-4 py-3 sm:px-6 sm:py-5 rounded-2xl sm:rounded-3xl flex flex-col items-center gap-2 sm:gap-3 w-full max-w-lg shadow-lg animate-pulse text-center">
+                        <div className="font-bold text-base sm:text-xl flex items-center justify-center gap-2 sm:gap-3">
+                            <XCircle className="w-6 h-6 sm:w-8 sm:h-8 text-red-500 flex-shrink-0" /> 
+                            <span>Ôi, chưa đúng rồi. Bé xem gợi ý nhé!</span>
+                        </div>
+                        <div className="text-lg sm:text-xl font-medium text-red-800 mt-1 sm:mt-2 p-3 sm:p-4 bg-white rounded-lg sm:rounded-xl border border-red-200 w-full text-center shadow-inner">
+                            <span className="font-bold text-gray-500 text-xs sm:text-sm block uppercase tracking-wider mb-1 sm:mb-2">Gợi ý câu đúng:</span>
+                            <span className="text-blue-700 font-bold leading-relaxed">{questions[currentQuestionIndex].correct}</span>
+                        </div>
+                        </div>
+                    )}
+
+                    {/* Các nút hành động */}
+                    <div className="flex flex-wrap justify-center gap-2 sm:gap-4 w-full max-w-lg mt-2 sm:mt-4">
+                        
+                        {/* Nút Làm Lại (Chỉ hiện khi đang chơi và có từ đã chọn) */}
+                        {gameState === 'playing' && selectedWords.length > 0 && (
+                        <button 
+                            onClick={handleResetCurrent}
+                            className="flex-1 flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-3 sm:px-6 sm:py-4 bg-gray-200 text-gray-700 font-bold text-sm sm:text-lg rounded-xl sm:rounded-2xl hover:bg-gray-300 transition"
+                        >
+                            <RefreshCcw className="w-4 h-4 sm:w-6 sm:h-6" /> Làm lại
+                        </button>
+                        )}
+
+                        {/* Nút Kiểm Tra (Chỉ hiện khi đã chọn HẾT từ) */}
+                        {gameState === 'playing' && availableWords.length === 0 && (
+                        <button 
+                            onClick={handleCheck}
+                            className="flex-2 w-full flex items-center justify-center gap-2 px-4 py-3 sm:px-8 sm:py-4 bg-yellow-400 text-yellow-900 font-extrabold text-lg sm:text-2xl rounded-xl sm:rounded-2xl shadow-lg border-b-4 border-yellow-600 hover:bg-yellow-300 hover:translate-y-1 hover:border-b-0 transition-all"
+                        >
+                            KIỂM TRA
+                        </button>
+                        )}
+
+                        {/* Nút Thử Lại (Khi làm sai) */}
+                        {gameState === 'incorrect' && (
+                        <button 
+                            onClick={handleTryAgain}
+                            className="w-full flex items-center justify-center gap-2 px-4 py-3 sm:px-8 sm:py-4 bg-orange-400 text-white font-extrabold text-lg sm:text-2xl rounded-xl sm:rounded-2xl shadow-lg border-b-4 border-orange-600 hover:bg-orange-300 hover:translate-y-1 hover:border-b-0 transition-all"
+                        >
+                            <Eraser className="w-5 h-5 sm:w-6 sm:h-6" /> Sắp Xếp Lại
+                        </button>
+                        )}
+
+                        {/* Nút Câu Tiếp Theo (Khi làm đúng) */}
+                        {gameState === 'correct' && (
+                        <button 
+                            onClick={handleNext}
+                            className="w-full flex items-center justify-center gap-1 sm:gap-2 px-4 py-3 sm:px-8 sm:py-4 bg-green-500 text-white font-extrabold text-lg sm:text-2xl rounded-xl sm:rounded-2xl shadow-lg border-b-4 border-green-700 hover:bg-green-400 hover:translate-y-1 hover:border-b-0 transition-all"
+                        >
+                            CÂU TIẾP THEO <ArrowRight className="w-5 h-5 sm:w-8 sm:h-8" />
+                        </button>
+                        )}
+
+                    </div>
+                    </div>
+
+                </main>
+                </div>
+            );
+        }
+
+        // Render ứng dụng
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
